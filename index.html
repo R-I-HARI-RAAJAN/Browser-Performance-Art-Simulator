@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Art Simulator: The Art of Lag</title>
+    <style>
+        /* CSS for the page and the generated elements */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #111;
+            color: #eee;
+            overflow: hidden; /* Prevent scrollbars as the elements accumulate */
+        }
+
+        #controls {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            border-bottom: 2px solid #555;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .art-element {
+            /* Basic style for the generated squares */
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background-color: #00ff00; /* Bright green */
+            opacity: 0.8;
+            border-radius: 1px;
+            pointer-events: none; /* Allows clicks to pass through to the document if needed */
+            transition: transform 0.0s; /* Setting this to 0.0s ensures no animation overhead */
+        }
+
+        #element-container {
+            position: absolute;
+            top: 70px; /* Offset below the controls */
+            left: 0;
+            width: 100%;
+            height: calc(100% - 70px);
+        }
+
+        #fps-display {
+            font-size: 1.2em;
+            color: #ffcc00; /* Amber for attention */
+            font-weight: bold;
+        }
+
+        #count-display {
+            font-size: 1.2em;
+            color: #00ccff; /* Cyan */
+            font-weight: bold;
+        }
+
+        button {
+            padding: 8px 15px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #333;
+            color: #fff;
+            font-size: 1em;
+        }
+
+        button:hover {
+            background-color: #555;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <span id="fps-display">FPS: Calculating...</span>
+        <span id="count-display">Elements: 0</span>
+        <button id="start-button">Start Performance</button>
+        <button id="stop-button" disabled>Stop Performance</button>
+    </div>
+
+    <div id="element-container">
+        </div>
+
+    <script>
+        const container = document.getElementById('element-container');
+        const fpsDisplay = document.getElementById('fps-display');
+        const countDisplay = document.getElementById('count-display');
+        const startButton = document.getElementById('start-button');
+        const stopButton = document.getElementById('stop-button');
+
+        let isRunning = false;
+        let elementCount = 0;
+        let lastFrameTime = performance.now();
+        let frameRequest;
+
+        // --- Performance/FPS Tracking ---
+        function calculateFPS(currentTime) {
+            const deltaTime = currentTime - lastFrameTime;
+            // Frame rate is 1000ms / time between frames
+            const currentFPS = 1000 / deltaTime;
+            fpsDisplay.textContent = FPS: ${currentFPS.toFixed(1)};
+            lastFrameTime = currentTime;
+        }
+
+        // --- Element Generation Logic ---
+        function generateElement() {
+            const newElement = document.createElement('div');
+            newElement.className = 'art-element';
+
+            // Random position within the container bounds
+            const containerRect = container.getBoundingClientRect();
+            const x = Math.random() * (containerRect.width - 5);
+            const y = Math.random() * (containerRect.height - 5);
+
+            // Use 'transform: translate' for better performance than 'left/top'
+            // (though in this context, the sheer number of elements will dominate lag)
+            newElement.style.transform = translate(${x}px, ${y}px);
+
+            // Random color for visual interest
+            const hue = Math.floor(Math.random() * 360);
+            newElement.style.backgroundColor = hsl(${hue}, 100%, 50%);
+
+            container.appendChild(newElement);
+            elementCount++;
+            countDisplay.textContent = Elements: ${elementCount};
+        }
+
+        // --- Main Simulation Loop ---
+        function simulationLoop(currentTime) {
+            if (!isRunning) {
+                return;
+            }
+
+            // 1. Generate new elements (The performance killer)
+            // Generate a burst of elements each frame to quickly build up complexity
+            const burstSize = 100; // Increase this number to generate lag faster
+            for (let i = 0; i < burstSize; i++) {
+                generateElement();
+            }
+
+            // 2. Update FPS
+            calculateFPS(currentTime);
+
+            // 3. Request next frame
+            frameRequest = requestAnimationFrame(simulationLoop);
+        }
+
+        // --- Control Handlers ---
+        function startSimulation() {
+            if (isRunning) return;
+            isRunning = true;
+            startButton.disabled = true;
+            stopButton.disabled = false;
+            // Clear any existing elements before starting a new run
+            container.innerHTML = '';
+            elementCount = 0;
+            countDisplay.textContent = Elements: 0;
+            lastFrameTime = performance.now();
+
+            console.log("Performance Art Started: Visualizing browser limits.");
+            frameRequest = requestAnimationFrame(simulationLoop);
+        }
+
+        function stopSimulation() {
+            if (!isRunning) return;
+            isRunning = false;
+            startButton.disabled = false;
+            stopButton.disabled = true;
+
+            cancelAnimationFrame(frameRequest);
+            console.log("Performance Art Stopped.");
+        }
+
+        // Event Listeners
+        startButton.addEventListener('click', startSimulation);
+        stopButton.addEventListener('click', stopSimulation);
+
+        // Auto-start for immediate impact (optional)
+        // window.onload = startSimulation;
+
+    </script>
+</body>
+</html>
